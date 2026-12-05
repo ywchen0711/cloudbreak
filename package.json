@@ -1,0 +1,6 @@
+{
+  "name": "cloudbreak",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tools/sim.mjs" }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>破雲戰機 Cloudbreak</title>
+<meta name="description" content="Fighter-jet dogfights over northern Taiwan: F-16V, F-CK-1 Ching-kuo and Mirage 2000-5, guns, missiles and flares.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="menu">
+  <div class="panel">
+    <h1 data-t="title">破雲戰機</h1>
+    <p class="sub" data-t="sub"></p>
+    <h3 data-t="h1"></h3><div id="jetrow" class="row jets"></div>
+    <h3 data-t="h2"></h3><div id="misrow" class="grid"></div>
+    <p id="brief"></p>
+    <div id="custom" class="custom" hidden></div>
+    <div class="row end"><button id="helpBtn" class="ghost" data-t="help"></button><button id="invBtn" class="ghost"></button><button id="langBtn" class="ghost">English</button><button id="goBtn" class="go" data-t="go"></button></div>
+    <pre id="helpBox" data-t="helpText" hidden></pre>
+  </div>
+</div>
+
+<div id="flyui" hidden>
+  <div class="tr"><button id="camBtn">🎥</button><button id="pauseBtn">⏸</button></div>
+  <div id="yoke"><div id="yokeKnob">✈</div><div id="yokeTip"></div></div>
+  <div id="tright">
+    <div id="thrBox"><span id="thrTip"></span><input id="thrSlider" type="range" min="0" max="100" value="85" orient="vertical"></div>
+    <div class="tbtns"><button id="tGun" class="big">GUN</button><button id="tMsl" class="big">MSL</button><button id="tFlr">FLARE</button><button id="tWpn">WPN</button><button id="tTgt">TGT</button></div>
+  </div>
+</div>
+<div id="keys" hidden></div>
+<div id="sub" hidden></div>
+
+<div id="pause" class="over" hidden><div class="panel small"><button id="resumeBtn" class="go" data-t="resume"></button><button id="restartBtn" data-t="restart"></button><button id="quitBtn" class="ghost" data-t="back"></button></div></div>
+
+<div id="report" class="over" hidden>
+  <div class="panel small">
+    <p id="rFlight" class="sub"></p>
+    <h2 id="rTitle"></h2>
+    <div id="rStars"></div>
+    <div id="rScore"></div>
+    <ul id="rItems"></ul>
+    <div class="row end"><button id="nextBtn" class="go" data-t="next"></button><button id="againBtn" data-t="again"></button><button id="menuBtn" class="ghost" data-t="back"></button></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

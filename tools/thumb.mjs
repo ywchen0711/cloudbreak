@@ -1,0 +1,25 @@
+// The lobby picture (960x540): a sunset fight, the HUD hidden, a missile on its way.
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(process.env.PUPPETEER_FROM || 'C:/WulinBricks/package.json');
+const puppeteer = require('puppeteer-core');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage(); await p.setViewport({ width: 960, height: 540, deviceScaleFactor: 2 });
+await p.setRequestInterception(true);
+p.on('request', (r) => { const u = new URL(r.url()); if (u.host === 'cb.test') { const f = join(ROOT, decodeURIComponent(u.pathname === '/' ? 'index.html' : u.pathname)); return existsSync(f) ? r.respond({ body: readFileSync(f), contentType: TYPES[extname(f)] || 'application/octet-stream' }) : r.respond({ status: 404, body: '' }); } r.continue(); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await p.goto('http://cb.test/index.html', { waitUntil: 'load' }); await sleep(2500);
+await p.evaluate(() => { CB.save.mis = 'ace'; CB.save.keys = false; CB.start(); document.getElementById('sub').style.display = 'none'; });
+await sleep(1500);
+await p.evaluate(() => { const P = CB.P, E = CB.C.jets[1]; E.pos.copy(P.pos).addScaledVector(P.f, 700).addScaledVector(P.right, -120).addScaledVector(P.up, 70); E.quat.copy(P.quat); E.vel.copy(P.vel); E.ai = false; E.brain.I = { thr: 1, roll: -0.4, pitch: 0.5 }; P.target = E; P.locked = true; CB.C.fireMissile(P, 'ir'); CB.keys.add('KeyD'); });
+await sleep(450);
+await p.evaluate(() => { CB.keys.delete('KeyD'); CB.keys.add('KeyS'); CB.keys.add('KeyR'); const P = CB.P, E = CB.C.jets[1]; E.pos.copy(P.pos).addScaledVector(P.f, 380).addScaledVector(P.right, 60).addScaledVector(P.up, 45); E.quat.copy(P.quat); E.vel.copy(P.vel); E.brain.I = { thr: 1, roll: 0.3, pitch: 0.6 }; });
+await sleep(1300);
+await p.evaluate(() => { CB.keys.clear(); document.getElementById('hud').style.display = 'none'; document.getElementById('flyui').style.display = 'none'; document.getElementById('keys').style.display = 'none'; });
+await sleep(1200);
+await p.screenshot({ path: join(ROOT, 'shots/thumb.png') });
+await b.close();
