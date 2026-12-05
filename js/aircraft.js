@@ -3,7 +3,7 @@
 // engines, the tail with the airline's art, landing gear that folds away, flaps and spoilers that move, and lights:
 // navigation, strobes, beacon, landing lights. Nose toward -z, wings along x, up +y; the origin at the centre of gravity.
 import * as THREE from '../lib/three.module.min.js';
-import { TYPES, AIRLINES } from './data.js';
+import { TYPES, AIRLINES } from './data.js?v=2';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

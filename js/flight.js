@@ -4,8 +4,8 @@
 // own "up"; the nose follows the flight path (plus a little angle of attack, drawn but not flown). Drag grows with G
 // (induced drag) and near Mach 1 (the transonic rise). The afterburner above 95% throttle. Thin air up high.
 import * as THREE from '../lib/three.module.min.js';
-import { JETS, KT, FT } from './data.js';
-import { terrainH } from './world.js';
+import { JETS, KT, FT } from './data.js?v=2';
+import { terrainH } from './world.js?v=2';
 
 export const D2R = Math.PI / 180, R2D = 180 / Math.PI, G = 9.81;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -27,7 +27,8 @@ export function createJet(id, o = {}) {
   J.quat.setFromEuler(new THREE.Euler(pitch, -hdg, 0, 'YXZ'));
   basis(J);
   J.vel.copy(J.f).multiplyScalar(o.speed || 220);
-  J.step = (dt, I) => step(J, dt, I);
+  J.arcade = o.arcade ?? FLIGHT.arcade; J.assist = false;
+  J.step = (dt, I) => (J.arcade ? arcadeStep(J, dt, I) : step(J, dt, I));
   return J;
 }
 export function basis(J) { J.f.set(0, 0, -1).applyQuaternion(J.quat); J.up.set(0, 1, 0).applyQuaternion(J.quat); J.right.set(1, 0, 0).applyQuaternion(J.quat); }
@@ -73,6 +74,51 @@ function step(J, dt, I) {
   tmpQ.setFromUnitVectors(J.f, newDir); J.quat.premultiply(tmpQ).normalize();
   basis(J);
   // ---- the ground
+  const gnd = groundAt(J.pos.x, J.pos.z); J.agl = J.pos.y - gnd;
+  if (J.agl < 2) { J.crashed = true; J.alive = false; J.hp = 0; J.pos.y = gnd + 2; J.vel.multiplyScalar(0); }
+  if (!J.alive) { J.deadT += dt; J.smoke = 1; }
+}
+
+// ================================================================ arcade flying (the default)
+// Easier and livelier than the real thing: the stick turns the nose at a steady rate, a banked jet turns by itself
+// (and, for the player, levels its wings when the stick is let go), the throttle sets the speed, climbing costs a
+// little speed and diving gives some back, and there is no stall. G is worked out only for the HUD and the vapour.
+export const FLIGHT = { arcade: true };
+const tq = new THREE.Quaternion(), WUP = new THREE.Vector3(0, 1, 0), RX = new THREE.Vector3(1, 0, 0), RY = new THREE.Vector3(0, 1, 0);
+function arcadeStep(J, dt, I) {
+  const T = J.T; J.t += dt; basis(J);
+  const alive = J.alive, pIn = alive ? clamp(I.pitch || 0, -1, 1) : -0.25, rIn = alive ? clamp(I.roll || 0, -1, 1) : 0.4, yIn = alive ? clamp(I.yaw || 0, -1, 1) : 0;
+  let V = J.vel.length(); const agile = clamp(V / 170, 0.55, 1);
+  // the stick: pitch, roll and yaw rates (smoothed so the jet eases in and out of a move)
+  J.pr = (J.pr || 0) + ((pIn >= 0 ? pIn : pIn * 0.8) * T.gmax * 5 * D2R * agile - (J.pr || 0)) * Math.min(1, dt * 7);
+  J.p += (rIn * T.roll * 0.75 * D2R - J.p) * Math.min(1, dt * 9);
+  J.yr = (J.yr || 0) + (yIn * 22 * D2R - (J.yr || 0)) * Math.min(1, dt * 5);
+  const bank = Math.asin(clamp(-J.right.y, -1, 1)), upright = J.up.y > 0.15;
+  // the player's wing leveller: stick centred, wings come back level (not while pulling through a loop)
+  let roll = J.p;
+  if (J.assist && alive && Math.abs(rIn) < 0.1 && Math.abs(pIn) < 0.35) roll += (upright ? -bank : (bank > 0 ? 1 : -1) * (Math.PI - Math.abs(bank))) * 2.2;
+  tq.setFromAxisAngle(RX, J.pr * dt); J.quat.multiply(tq);                // nose up / down
+  tq.setFromAxisAngle(Zp, roll * dt); J.quat.multiply(tq);                // roll
+  tq.setFromAxisAngle(RY, -J.yr * dt); J.quat.multiply(tq);               // rudder
+  // a banked jet turns round the world's up, as if the pilot held a little back pressure
+  const turn = (upright ? Math.sin(bank) : 0) * 0.62 * (T.gmax / 9) * agile;
+  tq.setFromAxisAngle(WUP, -turn * dt); J.quat.premultiply(tq);
+  J.quat.normalize(); basis(J);
+  // speed: what the throttle asks for, less when climbing, more when diving
+  const tw = (T.ab / 9.81) / T.mass, vMil = 150 + 150 * clamp(tw / 1.1, 0.5, 1.2), vAb = vMil + 70;
+  if (alive) J.thr += clamp((I.thr ?? J.thr) - J.thr, -dt * 0.8, dt * 0.8); else J.thr = 0;
+  J.ab = alive && (J.thr > 0.95 || !!I.ab);
+  const want = !alive ? V : J.ab ? vAb : 110 + (vMil - 110) * clamp(J.thr / 0.95, 0, 1);
+  const climb = -9.81 * J.f.y * 0.55, hard = Math.abs(J.pr) * 18 + Math.abs(turn) * 12;
+  V += (clamp(want - V, -30, 22) + climb - hard - (I.brake ? 60 : 0)) * dt;
+  V = clamp(V, alive ? 100 : 60, 420);
+  if (!alive) J.vel.y -= 9.81 * dt;
+  J.vel.copy(J.f).multiplyScalar(V); if (!alive) J.vel.y -= J.deadT * 25;
+  J.pos.addScaledVector(J.vel, dt);
+  // what the gauges show
+  const rho = 1.225 * Math.exp(-Math.max(0, J.pos.y) / 8500);
+  J.mach = V / (340.3 - Math.min(45, J.pos.y * 0.004)); J.ias = V * Math.sqrt(rho / 1.225); J.spdKt = J.ias / KT; J.alt = J.pos.y;
+  J.n = clamp(1 + (Math.abs(J.pr) + Math.abs(turn)) * V / 9.81 * (J.pr < 0 ? -1 : 1), -3, T.gmax); J.g = J.n; J.maxG = Math.max(J.maxG, J.n); J.stall = false; J.alphaVis = 0;
   const gnd = groundAt(J.pos.x, J.pos.z); J.agl = J.pos.y - gnd;
   if (J.agl < 2) { J.crashed = true; J.alive = false; J.hp = 0; J.pos.y = gnd + 2; J.vel.multiplyScalar(0); }
   if (!J.alive) { J.deadT += dt; J.smoke = 1; }

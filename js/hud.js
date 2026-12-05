@@ -3,9 +3,9 @@
 // seeker circle and lock diamond, the gun pipper, every other jet as a small marker, arrows to what is off screen, the
 // radar scope, incoming-missile warnings, the jet's damage, and the messages of the fight.
 import * as THREE from '../lib/three.module.min.js';
-import { KT, FT, WEAPONS } from './data.js';
-import { R2D, D2R, clamp, heading } from './flight.js';
-import { leadPoint, offBore } from './combat.js';
+import { KT, FT, WEAPONS } from './data.js?v=2';
+import { R2D, D2R, clamp, heading } from './flight.js?v=2';
+import { leadPoint, offBore } from './combat.js?v=2';
 
 const GREEN = '#86ffa8', RED = '#ff5a4a', BLUE = '#7ac8ff', AMBER = '#ffcf5a', WHITE = '#f4f8ff';
 const v = new THREE.Vector3(), w = new THREE.Vector3();

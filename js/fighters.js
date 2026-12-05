@@ -2,7 +2,7 @@
 // with an afterburner flame, and missiles on the rails that disappear as they are fired. Nose toward -z, up +y,
 // right wing +x. Each shape is a little table of measurements (metres).
 import * as THREE from '../lib/three.module.min.js';
-import { JETS } from './data.js';
+import { JETS } from './data.js?v=2';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.12, ...o });
 // a body of revolution along z: prof = [[z, radius], ...] from nose (−z) to tail

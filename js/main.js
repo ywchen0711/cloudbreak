@@ -1,14 +1,14 @@
 // 破雲戰機 Cloudbreak: fighter combat over northern Taiwan. The menu (your jet, the mission, or a free fight of your
 // own), the fight itself (controls, cameras, effects, sounds, the radio), and the debrief.
 import * as THREE from '../lib/three.module.min.js';
-import { JETS, PLAYER_JETS, MISSIONS, TIMES, WXS, WEAPONS } from './data.js';
-import { buildWorld, updateLights, updateWeather } from './world.js';
-import { makeJet, makeMissile } from './fighters.js';
-import { createFX } from './fx.js';
-import { createCombat, setupMission } from './combat.js';
-import { clamp } from './flight.js';
-import { drawHUD } from './hud.js';
-import { audioInit, engineSound, sfx, callout, radio, setMute, isMuted, cockpitTones, silenceTones } from './audio.js';
+import { JETS, PLAYER_JETS, MISSIONS, TIMES, WXS, WEAPONS } from './data.js?v=2';
+import { buildWorld, updateLights, updateWeather } from './world.js?v=2';
+import { makeJet, makeMissile } from './fighters.js?v=2';
+import { createFX } from './fx.js?v=2';
+import { createCombat, setupMission } from './combat.js?v=2';
+import { clamp, FLIGHT } from './flight.js?v=2';
+import { drawHUD } from './hud.js?v=2';
+import { audioInit, engineSound, sfx, callout, radio, setMute, isMuted, cockpitTones, silenceTones } from './audio.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view'), hud = $('hud'), hg = hud.getContext('2d');
@@ -19,7 +19,7 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 200000);
 
 // ---------------------------------------------------------------- saves, words
 const KEY = 'cloudbreak.v1';
-const save = { lang: 'zh', best: {}, jet: 'f16', mis: 'guns', cam: 'chase', invert: false, keys: true };
+const save = { lang: 'zh', best: {}, jet: 'f16', mis: 'guns', cam: 'chase', invert: false, keys: true, sim: false };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* none */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* none */ } };
 const T = (o) => (typeof o === 'string' ? o : o?.[save.lang] ?? o?.zh ?? '');
@@ -32,8 +32,8 @@ const UI = {
   title: Z('破雲戰機', 'Cloudbreak'), sub: Z('駕駛 F-16V、經國號、幻象 2000 在台灣北部上空空戰', 'Dogfight over northern Taiwan in the F-16V, Ching-kuo and Mirage 2000'),
   h1: Z('戰機', 'Fighter'), h2: Z('任務', 'Mission'), go: Z('起飛迎戰 ✈', 'Take off ✈'), help: Z('操作說明', 'Controls'),
   again: Z('再飛一次', 'Fly it again'), back: Z('回到選單', 'Back to the menu'), resume: Z('繼續', 'Resume'), restart: Z('重新開始', 'Restart'), next: Z('下一個任務 ▶', 'Next mission ▶'),
-  helpText: Z('拉桿（機頭上）：S 或 ↓　推桿：W 或 ↑　滾轉：A/D 或 ←/→　方向舵：Q/E\n油門：R 加 / F 減（推到底＝後燃器）　減速板：B（按住）\n機砲：空白鍵（按住）　飛彈：X 或 Enter　換武器：V　換目標：T　熱焰彈：Z\n視角：C（追蹤／駕駛艙／看目標）　按住 L：轉頭看目標　暫停：Esc　靜音：M　按鍵表：K\n\n打法：紅框是目標，找不到時跟著紅色箭頭。飛彈要先把目標放進圓圈、等到「鎖定」再按 X。\n機砲要讓機頭十字對上綠色瞄準環，距離 1 公里內按住空白鍵。聽到飛彈警告就急轉並放熱焰彈（Z）。',
-    'Pull (nose up): S or ↓   Push: W or ↑   Roll: A/D or ←/→   Rudder: Q/E\nThrottle: R more / F less (all the way = afterburner)   Speed brake: B (hold)\nGun: Space (hold)   Missile: X or Enter   Weapon: V   Target: T   Flares: Z\nCamera: C (chase / cockpit / target)   Hold L: look at the target   Pause: Esc   Mute: M   Key list: K\n\nHow: the red box is your target; when it is off screen, follow the red arrow. For a missile, put the target in the circle, wait for LOCK, then X.\nFor the gun, put the nose cross on the green ring, inside 1 km, and hold Space. When the missile warning sounds, turn hard and drop flares (Z).'),
+  helpText: Z('拉桿（機頭上）：S 或 ↓　推桿：W 或 ↑　轉彎：A/D 或 ←/→（街機操控會自動轉、放開自動回正）　方向舵：Q/E\n油門：R 加 / F 減（推到底＝後燃器）　減速板：B（按住）\n機砲：空白鍵（按住）　飛彈：X 或 Enter　換武器：V　換目標：T　熱焰彈：Z\n視角：C（追蹤／駕駛艙／看目標）　按住 L：轉頭看目標　暫停：Esc　靜音：M　按鍵表：K\n\n打法：紅框是目標，找不到時跟著紅色箭頭。飛彈要先把目標放進圓圈、等到「鎖定」再按 X。\n機砲要讓機頭十字對上綠色瞄準環，距離 1 公里內按住空白鍵。聽到飛彈警告就急轉並放熱焰彈（Z）。',
+    'Pull (nose up): S or ↓   Push: W or ↑   Turn: A/D or ←/→ (arcade handling turns by itself and levels when you let go)   Rudder: Q/E\nThrottle: R more / F less (all the way = afterburner)   Speed brake: B (hold)\nGun: Space (hold)   Missile: X or Enter   Weapon: V   Target: T   Flares: Z\nCamera: C (chase / cockpit / target)   Hold L: look at the target   Pause: Esc   Mute: M   Key list: K\n\nHow: the red box is your target; when it is off screen, follow the red arrow. For a missile, put the target in the circle, wait for LOCK, then X.\nFor the gun, put the nose cross on the green ring, inside 1 km, and hold Space. When the missile warning sounds, turn hard and drop flares (Z).'),
 };
 
 // ---------------------------------------------------------------- the menu
@@ -51,6 +51,7 @@ function menu() {
     + opt('skill', SKILLS, Z('敵方程度', 'Enemy skill')) + opt('time', TIMES, Z('時間', 'Time')) + opt('wx', WXS, Z('天氣', 'Weather'));
   document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = T(UI[e.dataset.t])));
   $('langBtn').textContent = save.lang === 'zh' ? 'English' : '中文';
+  $('simBtn').textContent = T(save.sim ? Z('操控：擬真', 'Handling: realistic') : Z('操控：街機（簡單）', 'Handling: arcade (easy)'));
   $('invBtn').textContent = T(save.invert ? Z('上下：反轉（↓ 推桿）', 'Pitch: inverted (↓ pushes)') : Z('上下：標準（↓ 拉桿）', 'Pitch: normal (↓ pulls)'));
 }
 document.addEventListener('click', (e) => {
@@ -62,6 +63,7 @@ $('goBtn').onclick = () => { audioInit(); start(); };
 $('langBtn').onclick = () => { save.lang = save.lang === 'zh' ? 'en' : 'zh'; store(); menu(); };
 $('helpBtn').onclick = () => { $('helpBox').hidden = !$('helpBox').hidden; };
 $('invBtn').onclick = () => { save.invert = !save.invert; store(); menu(); };
+$('simBtn').onclick = () => { save.sim = !save.sim; store(); menu(); };
 $('againBtn').onclick = () => start(); $('menuBtn').onclick = () => menu();
 $('nextBtn').onclick = () => { const i = MISSIONS.findIndex((m) => m.id === save.mis); save.mis = MISSIONS[Math.min(MISSIONS.length - 1, i + 1)].id; store(); start(); };
 $('resumeBtn').onclick = () => pause(false); $('restartBtn').onclick = () => start(); $('quitBtn').onclick = () => menu();
@@ -89,8 +91,9 @@ function buildScene(cfg) {
 function addModels() { for (const J of C.jets) { const m = makeJet(J.id, J.side); scene.add(m.root); models.set(J, m); } }
 function start() {
   audioInit(); M = missionCfg(); buildScene(M);
+  FLIGHT.arcade = !save.sim;
   C = createCombat({ goal: M.goal }); P = setupMission(C, M, save.jet); addModels();
-  P.ai = false; wpn = 'gun'; thrSet = 0.85; P.thr = 0.85;
+  P.ai = false; P.assist = !save.sim; wpn = 'gun'; thrSet = 0.85; P.thr = 0.85;
   msgs = []; big = null; endT = 0; result = null; outT = 0; killCam = null; shake = 0; hintsSaid = {}; fightT = 0; simT = 0; placeCamera.c = null;
   mode = 'fly'; $('menu').hidden = true; $('report').hidden = true; $('pause').hidden = true; $('flyui').hidden = false; document.body.classList.add('flying'); buildLegend(); setKeys(save.keys !== false);
   radio('Cloud one, fight’s on.'); hint(Z(`任務開始：${T(M.brief)}`, `Fight's on: ${T(M.brief)}`));
@@ -168,7 +171,7 @@ function readInput(dt) {
   return inp;
 }
 // the key list on the right
-const LEGEND = [['S / W', Z('拉桿／推桿', 'Pull / push')], ['A / D', Z('滾轉', 'Roll')], ['Q / E', Z('方向舵', 'Rudder')], ['R / F', Z('油門（到底＝後燃器）', 'Throttle (max = burner)')], ['B', Z('減速板', 'Speed brake')],
+const LEGEND = [['S / W', Z('拉桿／推桿', 'Pull / push')], ['A / D', Z('轉彎（傾斜機身）', 'Turn (bank)')], ['Q / E', Z('方向舵', 'Rudder')], ['R / F', Z('油門（到底＝後燃器）', 'Throttle (max = burner)')], ['B', Z('減速板', 'Speed brake')],
   [Z('空白鍵', 'Space'), Z('機砲（按住）', 'Gun (hold)')], ['X', Z('發射飛彈', 'Fire missile')], ['V', Z('換武器', 'Weapon')], ['T', Z('換目標', 'Next target')], ['Z', Z('熱焰彈', 'Flares')],
   ['C', Z('視角', 'Camera')], ['L', Z('按住看目標', 'Hold: look at target')], ['Esc', Z('暫停', 'Pause')], ['M', Z('靜音', 'Mute')], ['K', Z('隱藏按鍵表', 'Hide this list')]];
 function buildLegend() {
@@ -196,10 +199,13 @@ function placeCamera(dt) {
     camera.up.copy(P.up).lerp(UP, 0.5).normalize(); camera.lookAt(P.target.pos.clone().lerp(P.pos, 0.35)); fov = 66;
   } else {
     // chase: behind and a little above, rolling with the jet; it swings out a little when you pull hard
-    const want = P.pos.clone().addScaledVector(P.f, -len * 1.65).addScaledVector(P.up, len * 0.36 + P.n * 0.2);
-    if (!placeCamera.c) placeCamera.c = want.clone(); placeCamera.c.lerp(want, Math.min(1, dt * 8)); camera.position.copy(placeCamera.c);
-    if (!placeCamera.up) placeCamera.up = P.up.clone(); placeCamera.up.lerp(P.up, Math.min(1, dt * 5)).normalize();
-    camera.up.copy(placeCamera.up); camera.lookAt(P.pos.clone().addScaledVector(P.f, len * 4).addScaledVector(P.up, len * 0.2));
+    // behind and above, lagging a little: the jet swings across the picture as it turns and climbs, and the camera
+    // rolls only part of the way with it, so the bank is easy to see
+    const wantUp = P.up.clone().lerp(UP, P.arcade ? 0.6 : 0.2).normalize();
+    if (!placeCamera.up) placeCamera.up = wantUp.clone(); placeCamera.up.lerp(wantUp, Math.min(1, dt * 3)).normalize();
+    const want = P.pos.clone().addScaledVector(P.f, -len * 1.75).addScaledVector(placeCamera.up, len * 0.42);
+    if (!placeCamera.c) placeCamera.c = want.clone(); placeCamera.c.lerp(want, Math.min(1, dt * (P.arcade ? 4.5 : 8))); camera.position.copy(placeCamera.c);
+    camera.up.copy(placeCamera.up); camera.lookAt(P.pos.clone().addScaledVector(P.f, len * 3).addScaledVector(placeCamera.up, len * 0.15));
     fov = 62 + clamp((P.spdKt - 350) / 30, -4, 10);
   }
   if (shake > 0) { camera.position.add(shakeV.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(shake * 1.5)); shake = Math.max(0, shake - dt * 2); }

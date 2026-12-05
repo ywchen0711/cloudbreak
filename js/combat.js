@@ -6,8 +6,8 @@
 // gun when the pipper is on, a missile when it has a lock. Skill sets how hard they pull, how fast they react, how
 // well they aim and whether they see a missile coming.
 import * as THREE from '../lib/three.module.min.js';
-import { WEAPONS, KT } from './data.js';
-import { createJet, damage, clamp, G, D2R, basis } from './flight.js';
+import { WEAPONS, KT } from './data.js?v=2';
+import { createJet, damage, clamp, G, D2R, basis } from './flight.js?v=2';
 
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), qi = new THREE.Quaternion();
 const W = WEAPONS;
@@ -278,8 +278,8 @@ export function setupMission(C, M, playerJet, rnd = Math.random) {
   return P;
 }
 // + inland of the coast, − out to sea (the same coast as the world's)
-import { coastAt } from './world.js';
-import { U, RGT } from './data.js';
+import { coastAt } from './world.js?v=2';
+import { U, RGT } from './data.js?v=2';
 export function coastAcross(p) { const a = p.x * U[0] + p.z * U[1], c = p.x * RGT[0] + p.z * RGT[1]; return c - coastAt(a); }
 function setHdg(J, h, speed) { J.quat.setFromEuler(new THREE.Euler(0, -h, 0, 'YXZ')); basis(J); J.vel.copy(J.f).multiplyScalar(speed); }
 const NAMES = { kestrel: ['BANDIT 1', 'BANDIT 2', 'BANDIT 3', 'BANDIT 4', 'BANDIT 5', 'BANDIT 6'], f5: ['RED 51', 'RED 52', 'RED 53', 'RED 54'] };

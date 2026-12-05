@@ -4,8 +4,8 @@
 // the hangars, parked aircraft, and all the lights: approach lights and their running "rabbit", PAPI, edge,
 // centreline, touchdown zone, threshold and end lights, taxiway lights, city and street lights.
 import * as THREE from '../lib/three.module.min.js';
-import { STRIPS, RUNWAYS, U, RGT, threshold } from './data.js';
-import { makeAircraft } from './aircraft.js';
+import { STRIPS, RUNWAYS, U, RGT, threshold } from './data.js?v=2';
+import { makeAircraft } from './aircraft.js?v=2';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const texOf = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); } return t; };

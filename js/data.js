@@ -28,8 +28,8 @@ export const PLAYER_JETS = ['f16', 'idf', 'm2000'];
 // lock inside the radar cone; longer range; flares fool it less.
 export const WEAPONS = {
   gun: { rate: 50, speed: 1050, dmg: 5, life: 1.6, spread: 0.0022 },
-  ir: { name: N('紅外線飛彈', 'IR missile'), short: 'SRM', cone: 30, lock: 0.9, range: 7500, min: 300, burn: 2.6, accel: 300, top: 850, g: 35, life: 18, fuse: 14, dmg: 105, decoy: 0.2 },
-  rad: { name: N('雷達飛彈', 'Radar missile'), short: 'MRM', cone: 25, lock: 1.6, range: 22000, min: 1200, burn: 4.0, accel: 220, top: 1150, g: 28, life: 40, fuse: 16, dmg: 115, decoy: 0.06 },
+  ir: { name: N('紅外線飛彈', 'IR missile'), short: 'SRM', cone: 30, lock: 0.9, range: 7500, min: 300, burn: 2.6, accel: 300, top: 850, g: 50, life: 18, fuse: 14, dmg: 105, decoy: 0.2 },
+  rad: { name: N('雷達飛彈', 'Radar missile'), short: 'MRM', cone: 25, lock: 1.6, range: 22000, min: 1200, burn: 4.0, accel: 220, top: 1150, g: 42, life: 40, fuse: 16, dmg: 115, decoy: 0.06 },
 };
 
 // ---------------------------------------------------------------- missions
