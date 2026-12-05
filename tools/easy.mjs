@@ -1,0 +1,30 @@
+// Easy controls in headless Chrome: steer with the mouse and the keys, shoot with the mouse.
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(process.env.PUPPETEER_FROM || 'C:/WulinBricks/package.json');
+const puppeteer = require('puppeteer-core');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 720 });
+const errors = []; p.on('pageerror', (e) => errors.push(String(e)));
+await p.setRequestInterception(true);
+p.on('request', (r) => { const u = new URL(r.url()); if (u.host === 'cb.test') { const f = join(ROOT, decodeURIComponent(u.pathname.split('?')[0] === '/' ? 'index.html' : u.pathname)); return existsSync(f) ? r.respond({ body: readFileSync(f), contentType: TYPES[extname(f)] || 'application/octet-stream' }) : r.respond({ status: 404, body: '' }); } r.continue(); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await p.goto('http://cb.test/index.html', { waitUntil: 'load' }); await sleep(2500);
+await p.evaluate(() => { CB.save.mis = 'guns'; CB.save.handling = 'easy'; CB.start(); }); await sleep(1500);
+const st = () => p.evaluate(() => ({ hdg: Math.round(CB.P.h * 57.3), pitch: Math.round(CB.P.th * 57.3), bank: Math.round(CB.P.bank * 57.3), alt: Math.round(CB.P.pos.y), kt: Math.round(CB.P.spdKt), easy: CB.P.easy }));
+console.log('start', JSON.stringify(await st()));
+await p.mouse.move(1100, 360); await sleep(4000); console.log('mouse right', JSON.stringify(await st()));
+await p.screenshot({ path: join(ROOT, 'shots/easy_turn.png') });
+await p.mouse.move(640, 150); await sleep(3000); console.log('mouse up', JSON.stringify(await st()));
+await p.keyboard.down('KeyS'); await sleep(3000); await p.keyboard.up('KeyS'); console.log('key S (dive)', JSON.stringify(await st()));
+// an enemy just off the nose; hold the left button
+await p.evaluate(() => { const P = CB.P, E = CB.C.jets.find((j) => j.side === 'red'); E.pos.copy(P.pos).addScaledVector(P.f, 500).addScaledVector(P.right, 25); E.quat.copy(P.quat); E.vel.copy(P.vel); E.ai = false; E.brain.I = { thr: 0.8 }; P.target = E; });
+await p.mouse.move(640, 360); await p.mouse.down(); await sleep(2500); await p.mouse.up();
+console.log('shots', JSON.stringify(await p.evaluate(() => ({ ...CB.C.shots, foeHp: CB.C.jets[1].hp }))));
+await p.screenshot({ path: join(ROOT, 'shots/easy_gun.png') });
+console.log('errors', errors);
+await b.close();

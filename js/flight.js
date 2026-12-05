@@ -28,7 +28,7 @@ export function createJet(id, o = {}) {
   basis(J);
   J.vel.copy(J.f).multiplyScalar(o.speed || 220);
   J.arcade = o.arcade ?? FLIGHT.arcade; J.assist = false;
-  J.step = (dt, I) => (J.arcade ? arcadeStep(J, dt, I) : step(J, dt, I));
+  J.step = (dt, I) => (J.easy ? easyStep(J, dt, I) : J.arcade ? arcadeStep(J, dt, I) : step(J, dt, I));
   return J;
 }
 export function basis(J) { J.f.set(0, 0, -1).applyQuaternion(J.quat); J.up.set(0, 1, 0).applyQuaternion(J.quat); J.right.set(1, 0, 0).applyQuaternion(J.quat); }
@@ -120,6 +120,39 @@ function arcadeStep(J, dt, I) {
   J.mach = V / (340.3 - Math.min(45, J.pos.y * 0.004)); J.ias = V * Math.sqrt(rho / 1.225); J.spdKt = J.ias / KT; J.alt = J.pos.y;
   J.n = clamp(1 + (Math.abs(J.pr) + Math.abs(turn)) * V / 9.81 * (J.pr < 0 ? -1 : 1), -3, T.gmax); J.g = J.n; J.maxG = Math.max(J.maxG, J.n); J.stall = false; J.alphaVis = 0;
   const gnd = groundAt(J.pos.x, J.pos.z); J.agl = J.pos.y - gnd;
+  if (J.agl < 2) { J.crashed = true; J.alive = false; J.hp = 0; J.pos.y = gnd + 2; J.vel.multiplyScalar(0); }
+  if (!J.alive) { J.deadT += dt; J.smoke = 1; }
+}
+
+// ================================================================ easy flying (the player's default): like a shooting game
+// Up and down climb and dive, left and right turn; the jet banks only for the look and never goes upside down; the
+// speed holds by itself (boost / slow); it pulls up on its own before the ground.
+// I: { x -1..1 (turn), y -1..1 (+ climb), boost, slow }
+function easyStep(J, dt, I) {
+  const T = J.T; J.t += dt;
+  if (J.h == null) { basis(J); J.h = Math.atan2(J.f.x, -J.f.z); J.th = Math.asin(clamp(J.f.y, -1, 1)); J.bank = 0; J.hr = 0; J.tr = 0; }
+  const alive = J.alive, agile = T.gmax / 9;
+  let x = alive ? clamp(I.x || 0, -1, 1) : 0.3, y = alive ? clamp(I.y || 0, -1, 1) : -0.6;
+  // the ground: pull up by itself
+  const gnd = groundAt(J.pos.x, J.pos.z); J.agl = J.pos.y - gnd;
+  if (alive && J.agl < 260 && J.th < 0.05) y = Math.max(y, clamp((260 - J.agl) / 120, 0.3, 1));
+  J.hr += (x * 62 * D2R * agile - J.hr) * Math.min(1, dt * 6);           // turn rate
+  J.tr += (y * 48 * D2R * agile - J.tr) * Math.min(1, dt * 6);           // climb rate
+  J.h += J.hr * dt; J.th = clamp(J.th + J.tr * dt, -70 * D2R, 70 * D2R);
+  if (Math.abs(J.th) >= 70 * D2R - 1e-3) J.tr = 0;
+  J.bank += (J.hr / (62 * D2R) * 1.1 - J.bank) * Math.min(1, dt * 5);   // banked for the look, by how hard it turns
+  J.quat.setFromEuler(new THREE.Euler(J.th, -J.h, -J.bank, 'YXZ')); basis(J);
+  // speed
+  if (alive) J.thr += clamp((I.boost ? 1 : I.slow ? 0.3 : 0.75) - J.thr, -dt * 1.2, dt * 1.2); else J.thr = 0;
+  J.ab = alive && J.thr > 0.95;
+  const want = 150 + J.thr * 150 + (J.ab ? 50 : 0);
+  let V = J.vel.length(); V += clamp(want - V, -60, 45) * dt; V = clamp(V, 120, 400);
+  J.vel.copy(J.f).multiplyScalar(V); if (!alive) { J.vel.y -= 30 + J.deadT * 30; }
+  J.pos.addScaledVector(J.vel, dt);
+  const rho = 1.225 * Math.exp(-Math.max(0, J.pos.y) / 8500);
+  J.mach = V / (340.3 - Math.min(45, J.pos.y * 0.004)); J.ias = V * Math.sqrt(rho / 1.225); J.spdKt = J.ias / KT; J.alt = J.pos.y;
+  J.n = clamp(1 + Math.hypot(J.hr, J.tr) * V / 9.81, 1, T.gmax); J.g = J.n; J.maxG = Math.max(J.maxG, J.n); J.stall = false; J.p = 0;
+  J.agl = J.pos.y - gnd;
   if (J.agl < 2) { J.crashed = true; J.alive = false; J.hp = 0; J.pos.y = gnd + 2; J.vel.multiplyScalar(0); }
   if (!J.alive) { J.deadT += dt; J.smoke = 1; }
 }

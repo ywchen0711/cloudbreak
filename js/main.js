@@ -19,7 +19,7 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 200000);
 
 // ---------------------------------------------------------------- saves, words
 const KEY = 'cloudbreak.v1';
-const save = { lang: 'zh', best: {}, jet: 'f16', mis: 'guns', cam: 'chase', invert: false, keys: true, sim: false };
+const save = { lang: 'zh', best: {}, jet: 'f16', mis: 'guns', cam: 'chase', invert: false, keys: true, handling: 'easy' };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* none */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* none */ } };
 const T = (o) => (typeof o === 'string' ? o : o?.[save.lang] ?? o?.zh ?? '');
@@ -32,8 +32,8 @@ const UI = {
   title: Z('破雲戰機', 'Cloudbreak'), sub: Z('駕駛 F-16V、經國號、幻象 2000 在台灣北部上空空戰', 'Dogfight over northern Taiwan in the F-16V, Ching-kuo and Mirage 2000'),
   h1: Z('戰機', 'Fighter'), h2: Z('任務', 'Mission'), go: Z('起飛迎戰 ✈', 'Take off ✈'), help: Z('操作說明', 'Controls'),
   again: Z('再飛一次', 'Fly it again'), back: Z('回到選單', 'Back to the menu'), resume: Z('繼續', 'Resume'), restart: Z('重新開始', 'Restart'), next: Z('下一個任務 ▶', 'Next mission ▶'),
-  helpText: Z('拉桿（機頭上）：S 或 ↓　推桿：W 或 ↑　轉彎：A/D 或 ←/→（街機操控會自動轉、放開自動回正）　方向舵：Q/E\n油門：R 加 / F 減（推到底＝後燃器）　減速板：B（按住）\n機砲：空白鍵（按住）　飛彈：X 或 Enter　換武器：V　換目標：T　熱焰彈：Z\n視角：C（追蹤／駕駛艙／看目標）　按住 L：轉頭看目標　暫停：Esc　靜音：M　按鍵表：K\n\n打法：紅框是目標，找不到時跟著紅色箭頭。飛彈要先把目標放進圓圈、等到「鎖定」再按 X。\n機砲要讓機頭十字對上綠色瞄準環，距離 1 公里內按住空白鍵。聽到飛彈警告就急轉並放熱焰彈（Z）。',
-    'Pull (nose up): S or ↓   Push: W or ↑   Turn: A/D or ←/→ (arcade handling turns by itself and levels when you let go)   Rudder: Q/E\nThrottle: R more / F less (all the way = afterburner)   Speed brake: B (hold)\nGun: Space (hold)   Missile: X or Enter   Weapon: V   Target: T   Flares: Z\nCamera: C (chase / cockpit / target)   Hold L: look at the target   Pause: Esc   Mute: M   Key list: K\n\nHow: the red box is your target; when it is off screen, follow the red arrow. For a missile, put the target in the circle, wait for LOCK, then X.\nFor the gun, put the nose cross on the green ring, inside 1 km, and hold Space. When the missile warning sounds, turn hard and drop flares (Z).'),
+  helpText: Z('【簡單操控】滑鼠移到哪就飛向哪（或 WASD／方向鍵：W 上升、S 下降、A/D 轉彎）。左鍵或空白鍵＝機砲，會自動瞄準；右鍵或 X＝飛彈，會自動鎖定最近的敵機。Shift 加速、F 減速、Z 熱焰彈。\n\n【街機／擬真操控】拉桿（機頭上）：S 或 ↓　推桿：W 或 ↑　轉彎：A/D 或 ←/→（街機操控會自動轉、放開自動回正）　方向舵：Q/E\n油門：R 加 / F 減（推到底＝後燃器）　減速板：B（按住）\n機砲：空白鍵（按住）　飛彈：X 或 Enter　換武器：V　換目標：T　熱焰彈：Z\n視角：C（追蹤／駕駛艙／看目標）　按住 L：轉頭看目標　暫停：Esc　靜音：M　按鍵表：K\n\n打法：紅框是目標，找不到時跟著紅色箭頭。飛彈要先把目標放進圓圈、等到「鎖定」再按 X。\n機砲要讓機頭十字對上綠色瞄準環，距離 1 公里內按住空白鍵。聽到飛彈警告就急轉並放熱焰彈（Z）。',
+    '[Easy controls] The jet flies toward the mouse pointer (or WASD / arrows: W climbs, S dives, A/D turn). Left click or Space = gun, with aim assist; right click or X = missile, locks on by itself. Shift boosts, F slows, Z flares.\n\n[Arcade / realistic] Pull (nose up): S or ↓   Push: W or ↑   Turn: A/D or ←/→ (arcade handling turns by itself and levels when you let go)   Rudder: Q/E\nThrottle: R more / F less (all the way = afterburner)   Speed brake: B (hold)\nGun: Space (hold)   Missile: X or Enter   Weapon: V   Target: T   Flares: Z\nCamera: C (chase / cockpit / target)   Hold L: look at the target   Pause: Esc   Mute: M   Key list: K\n\nHow: the red box is your target; when it is off screen, follow the red arrow. For a missile, put the target in the circle, wait for LOCK, then X.\nFor the gun, put the nose cross on the green ring, inside 1 km, and hold Space. When the missile warning sounds, turn hard and drop flares (Z).'),
 };
 
 // ---------------------------------------------------------------- the menu
@@ -51,7 +51,7 @@ function menu() {
     + opt('skill', SKILLS, Z('敵方程度', 'Enemy skill')) + opt('time', TIMES, Z('時間', 'Time')) + opt('wx', WXS, Z('天氣', 'Weather'));
   document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = T(UI[e.dataset.t])));
   $('langBtn').textContent = save.lang === 'zh' ? 'English' : '中文';
-  $('simBtn').textContent = T(save.sim ? Z('操控：擬真', 'Handling: realistic') : Z('操控：街機（簡單）', 'Handling: arcade (easy)'));
+  $('simBtn').textContent = T({ easy: Z('操控：簡單（射擊遊戲）', 'Controls: easy (shooter)'), arcade: Z('操控：街機', 'Controls: arcade'), sim: Z('操控：擬真', 'Controls: realistic') }[save.handling] || Z('操控：簡單', 'Controls: easy'));
   $('invBtn').textContent = T(save.invert ? Z('上下：反轉（↓ 推桿）', 'Pitch: inverted (↓ pushes)') : Z('上下：標準（↓ 拉桿）', 'Pitch: normal (↓ pulls)'));
 }
 document.addEventListener('click', (e) => {
@@ -63,7 +63,7 @@ $('goBtn').onclick = () => { audioInit(); start(); };
 $('langBtn').onclick = () => { save.lang = save.lang === 'zh' ? 'en' : 'zh'; store(); menu(); };
 $('helpBtn').onclick = () => { $('helpBox').hidden = !$('helpBox').hidden; };
 $('invBtn').onclick = () => { save.invert = !save.invert; store(); menu(); };
-$('simBtn').onclick = () => { save.sim = !save.sim; store(); menu(); };
+$('simBtn').onclick = () => { const L = ['easy', 'arcade', 'sim']; save.handling = L[(L.indexOf(save.handling) + 1) % 3]; store(); menu(); };
 $('againBtn').onclick = () => start(); $('menuBtn').onclick = () => menu();
 $('nextBtn').onclick = () => { const i = MISSIONS.findIndex((m) => m.id === save.mis); save.mis = MISSIONS[Math.min(MISSIONS.length - 1, i + 1)].id; store(); start(); };
 $('resumeBtn').onclick = () => pause(false); $('restartBtn').onclick = () => start(); $('quitBtn').onclick = () => menu();
@@ -91,14 +91,15 @@ function buildScene(cfg) {
 function addModels() { for (const J of C.jets) { const m = makeJet(J.id, J.side); scene.add(m.root); models.set(J, m); } }
 function start() {
   audioInit(); M = missionCfg(); buildScene(M);
-  FLIGHT.arcade = !save.sim;
+  const easy = save.handling !== 'arcade' && save.handling !== 'sim'; FLIGHT.arcade = save.handling !== 'sim';
   C = createCombat({ goal: M.goal }); P = setupMission(C, M, save.jet); addModels();
-  P.ai = false; P.assist = !save.sim; wpn = 'gun'; thrSet = 0.85; P.thr = 0.85;
+  P.ai = false; P.assist = save.handling === 'arcade'; P.easy = easy; P.aimAssist = easy; P.autoTarget = easy; buildLegend(); wpn = 'gun'; thrSet = 0.85; P.thr = 0.85;
   msgs = []; big = null; endT = 0; result = null; outT = 0; killCam = null; shake = 0; hintsSaid = {}; fightT = 0; simT = 0; placeCamera.c = null;
   mode = 'fly'; $('menu').hidden = true; $('report').hidden = true; $('pause').hidden = true; $('flyui').hidden = false; document.body.classList.add('flying'); buildLegend(); setKeys(save.keys !== false);
   radio('Cloud one, fight’s on.'); hint(Z(`任務開始：${T(M.brief)}`, `Fight's on: ${T(M.brief)}`));
-  if (M.id === 'guns') setTimeout(() => mode === 'fly' && hint(Z('紅框是目標，在畫面外時跟著紅色箭頭轉過去。繞到他後面，讓機頭十字對上綠色瞄準環，按住空白鍵開火。', 'The red box is your target; when it is off screen, turn toward the red arrow. Get behind him, put the nose cross on the green ring, and hold Space.')), 9000);
-  if (M.id === 'twovtwo') setTimeout(() => mode === 'fly' && hint(Z('按 V 換成紅外線飛彈（SRM），把目標放進圓圈，聽到穩定的嗶聲＝鎖定，按 X 發射。', 'Press V for the IR missile (SRM), put the target in the circle; a steady tone means LOCK, then X to fire.')), 9000);
+  if (M.id === 'guns' && !easy) setTimeout(() => mode === 'fly' && hint(Z('紅框是目標，在畫面外時跟著紅色箭頭轉過去。繞到他後面，讓機頭十字對上綠色瞄準環，按住空白鍵開火。', 'The red box is your target; when it is off screen, turn toward the red arrow. Get behind him, put the nose cross on the green ring, and hold Space.')), 9000);
+  if (easy) setTimeout(() => mode === 'fly' && hint(Z('滑鼠移到哪就飛向哪（或 WASD）。左鍵／空白鍵開機砲，會自動瞄準；聽到穩定嗶聲＝鎖定，右鍵／X 發射飛彈。', 'Move the mouse to steer (or WASD). Left click / Space fires the gun with aim assist; a steady tone means lock: right click / X fires a missile.')), 2500);
+  else if (M.id === 'twovtwo') setTimeout(() => mode === 'fly' && hint(Z('按 V 換成紅外線飛彈（SRM），把目標放進圓圈，聽到穩定的嗶聲＝鎖定，按 X 發射。', 'Press V for the IR missile (SRM), put the target in the circle; a steady tone means LOCK, then X to fire.')), 9000);
   resize();
 }
 function pause(v) { if (mode !== 'fly' && mode !== 'pause') return; mode = v ? 'pause' : 'fly'; $('pause').hidden = !v; if (v) silenceTones(); }
@@ -107,13 +108,29 @@ function shout(z, col) { big = { text: T(z), t: 2.4, col }; }
 function hint(z) { $('sub').textContent = T(z); $('sub').hidden = false; clearTimeout(hint.t); hint.t = setTimeout(() => ($('sub').hidden = true), 9000); }
 
 // ---------------------------------------------------------------- input
-const keys = new Set(), inp = { pitch: 0, roll: 0, yaw: 0, thr: 0.85, gun: false, wpn: 'gun', brake: false };
+const keys = new Set(), inp = { pitch: 0, roll: 0, yaw: 0, thr: 0.85, gun: false, wpn: 'gun', brake: false, x: 0, y: 0, boost: false, slow: false };
+// the mouse (easy controls): the jet flies toward the pointer; left button fires the gun, right button a missile
+const mouse = { x: 0, y: 0, on: false, gun: false };
+canvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; });
+canvas.addEventListener('pointerleave', () => { mouse.on = false; mouse.gun = false; });
+canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || mode !== 'fly') return; audioInit(); mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (e.button === 0) mouse.gun = true; if (e.button === 2) shoot(); });
+addEventListener('pointerup', (e) => { if (e.button === 0) mouse.gun = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+const isEasy = () => !!(P && P.easy);
+// easy controls: the best missile for the target, chosen automatically
+function autoWeapon() {
+  const ok = (w) => allowed().includes(w) && P[w] > 0, d = P.target ? P.target.pos.distanceTo(P.pos) : 1e9;
+  if (ok('ir') && (d < WEAPONS.ir.range || !ok('rad'))) return 'ir';
+  if (ok('rad')) return 'rad';
+  return 'gun';
+}
 const allowed = () => (M ? M.weapons : ['gun']);
 const wname = (w) => (w === 'gun' ? T(Z('機砲', 'Gun')) : T(WEAPONS[w].name));
 function cycleWeapon() { const a = allowed().filter((w) => w === 'gun' || P[w] > 0); const i = a.indexOf(wpn); wpn = a[(i + 1) % a.length]; sfx('click'); msg(Z(`武器：${wname(wpn)}`, `Weapon: ${wname(wpn)}`)); }
 function shoot() {
   if (!P?.alive) return;
-  if (wpn === 'gun') { if (allowed().length > 1) msg(Z('現在是機砲：按住空白鍵開火，或按 V 換飛彈', 'Gun selected: hold Space to fire, or V for a missile'), '#ffcf5a'); return; }
+  if (isEasy()) wpn = autoWeapon();
+  if (wpn === 'gun') { if (isEasy()) { msg(Z('沒有飛彈了，用機砲（空白鍵／左鍵）', 'No missiles left: use the gun (Space / left click)'), '#ffcf5a'); return; } if (allowed().length > 1) msg(Z('現在是機砲：按住空白鍵開火，或按 V 換飛彈', 'Gun selected: hold Space to fire, or V for a missile'), '#ffcf5a'); return; }
   if (P[wpn] <= 0) { sfx('click'); cycleWeapon(); return; }
   const m = C.fireMissile(P, wpn);
   if (m) { callout(wpn === 'ir' ? 'fox two' : 'fox three', { rate: 1.3 }); if (!m.target) msg(Z('沒有鎖定就發射了，飛彈會直直飛出去', 'Fired without a lock: it will fly straight'), '#ffcf5a'); if (P[wpn] <= 0) cycleWeapon(); }
@@ -124,7 +141,8 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return; keys.add(c); audioInit();
   if (mode === 'pause' && c === 'Escape') { pause(false); return; }
   if (mode !== 'fly') return;
-  if (c === 'KeyX' || c === 'Enter') shoot();
+  if (c === 'KeyX' || c === 'Enter' || (isEasy() && c === 'KeyK')) shoot();
+  if (isEasy() && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) mouse.on = false;
   if (c === 'KeyV') cycleWeapon();
   if (c === 'KeyT') { C.cycleTarget(P); sfx('click'); }
   if (c === 'KeyZ') flares();
@@ -145,7 +163,7 @@ const yoke = $('yoke'), knob = $('yokeKnob');
 yoke.addEventListener('pointerdown', (e) => { touch.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; yoke.setPointerCapture(e.pointerId); });
 yoke.addEventListener('pointermove', (e) => { if (!touch.stick || e.pointerId !== touch.stick.id) return; touch.px = clamp((e.clientX - touch.stick.x) / 70, -1, 1); touch.py = clamp((e.clientY - touch.stick.y) / 70, -1, 1); knob.style.transform = `translate(${touch.px * 40}px, ${touch.py * 40}px)`; });
 const stickUp = () => { touch.stick = null; touch.px = touch.py = 0; knob.style.transform = ''; }; yoke.addEventListener('pointerup', stickUp); yoke.addEventListener('pointercancel', stickUp);
-$('thrSlider').addEventListener('input', (e) => { thrSet = +e.target.value / 100; });
+$('thrSlider').addEventListener('input', (e) => { thrSet = +e.target.value / 100; if (P) P.thrTouch = thrSet; });
 const tb = (id, fn) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); audioInit(); if (mode === 'fly') fn(); });
 tb('tMsl', shoot); tb('tFlr', flares); tb('tWpn', cycleWeapon); tb('tTgt', () => C.cycleTarget(P));
 $('tGun').addEventListener('pointerdown', (e) => { e.preventDefault(); touch.gun = true; if (wpn !== 'gun') wpn = 'gun'; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('tGun').addEventListener(ev, () => (touch.gun = false));
@@ -165,6 +183,19 @@ function readInput(dt) {
     if (B(0)) gun = true; edge(1, shoot); edge(2, flares); edge(3, cycleWeapon); edge(4, () => C.cycleTarget(P)); edge(5, cycleCam); edge(9, () => pause(true));
   }
   if (touch.stick) { p += touch.py * (save.invert ? -1 : 1); r += touch.px; }
+  if (isEasy()) {
+    // up climbs, down dives, left and right turn; Shift boosts, F slows
+    let x = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), y = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0);
+    if (save.invert) y = -y;
+    if (mouse.on) { const dz = (v) => (Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94); x += dz(clamp((mouse.x - innerWidth / 2) / (innerWidth * 0.22), -1, 1)); y += dz(clamp((innerHeight / 2 - mouse.y) / (innerHeight * 0.24), -1, 1)) * (save.invert ? -1 : 1); }
+    if (touch.stick) { x += touch.px; y += -touch.py * (save.invert ? -1 : 1); }
+    if (gp) { const dz = (v) => (Math.abs(v) < 0.12 ? 0 : v); x += dz(gp.axes[0] || 0); y += -dz(gp.axes[1] || 0) * (save.invert ? -1 : 1); }
+    inp.x = clamp(x, -1, 1); inp.y = clamp(y, -1, 1);
+    inp.boost = k('ShiftLeft') || k('ShiftRight') || k('KeyR') || (gp && (gp.buttons[7]?.value || 0) > 0.5); inp.slow = k('KeyF') || k('KeyB') || (gp && (gp.buttons[6]?.value || 0) > 0.5);
+    inp.gun = gun || mouse.gun || k('KeyJ'); wpn = autoWeapon(); inp.wpn = wpn; inp.brake = false;
+    $('thrSlider').value = Math.round(P.thr * 100);
+    return inp;
+  }
   inp.pitch = ramp(inp.pitch, clamp(p, -1, 1), 4); inp.roll = ramp(inp.roll, clamp(r, -1, 1), 6); inp.yaw = ramp(inp.yaw, clamp(y, -1, 1), 3);
   inp.thr = thrSet; inp.gun = gun && wpn === 'gun'; inp.wpn = wpn; inp.brake = brake;
   if (!$('thrSlider').matches(':active')) $('thrSlider').value = Math.round(thrSet * 100);
@@ -174,8 +205,11 @@ function readInput(dt) {
 const LEGEND = [['S / W', Z('拉桿／推桿', 'Pull / push')], ['A / D', Z('轉彎（傾斜機身）', 'Turn (bank)')], ['Q / E', Z('方向舵', 'Rudder')], ['R / F', Z('油門（到底＝後燃器）', 'Throttle (max = burner)')], ['B', Z('減速板', 'Speed brake')],
   [Z('空白鍵', 'Space'), Z('機砲（按住）', 'Gun (hold)')], ['X', Z('發射飛彈', 'Fire missile')], ['V', Z('換武器', 'Weapon')], ['T', Z('換目標', 'Next target')], ['Z', Z('熱焰彈', 'Flares')],
   ['C', Z('視角', 'Camera')], ['L', Z('按住看目標', 'Hold: look at target')], ['Esc', Z('暫停', 'Pause')], ['M', Z('靜音', 'Mute')], ['K', Z('隱藏按鍵表', 'Hide this list')]];
+const LEGEND_EASY = [[Z('滑鼠', 'Mouse'), Z('移到哪裡就飛向哪裡', 'Fly toward the pointer')], ['W / S', Z('上升／下降', 'Climb / dive')], ['A / D', Z('左轉／右轉', 'Turn left / right')], ['Shift', Z('加速', 'Boost')], ['F', Z('減速', 'Slow down')],
+  [Z('空白鍵／左鍵', 'Space / L-click'), Z('機砲（會自動瞄準）', 'Gun (aim assist)')], [Z('X／右鍵', 'X / R-click'), Z('飛彈（自動鎖定）', 'Missile (locks by itself)')], ['Z', Z('熱焰彈', 'Flares')], ['T', Z('換目標', 'Next target')],
+  ['C', Z('視角', 'Camera')], ['Esc', Z('暫停', 'Pause')], ['K', Z('隱藏按鍵表', 'Hide this list')]];
 function buildLegend() {
-  $('keys').innerHTML = `<div class="kh">${T(Z('操作按鍵', 'Controls'))}</div>` + LEGEND.map(([k, d]) => `<div class="kr"><kbd>${T(k)}</kbd><span>${T(d)}</span></div>`).join('');
+  $('keys').innerHTML = `<div class="kh">${T(Z('操作按鍵', 'Controls'))}</div>` + (save.handling !== 'arcade' && save.handling !== 'sim' ? LEGEND_EASY : LEGEND).map(([k, d]) => `<div class="kr"><kbd>${T(k)}</kbd><span>${T(d)}</span></div>`).join('');
   $('yokeTip').textContent = T(Z('搖桿：往下拉＝機頭上', 'Stick: pull down = nose up')); $('thrTip').textContent = T(Z('油門', 'Throttle'));
   for (const [id, z] of Object.entries({ tGun: Z('機砲', 'GUN'), tMsl: Z('飛彈', 'MSL'), tFlr: Z('熱焰彈', 'FLARE'), tWpn: Z('換武器', 'WPN'), tTgt: Z('換目標', 'TGT') })) $(id).textContent = T(z);
   setCam(camMode);
@@ -201,10 +235,10 @@ function placeCamera(dt) {
     // chase: behind and a little above, rolling with the jet; it swings out a little when you pull hard
     // behind and above, lagging a little: the jet swings across the picture as it turns and climbs, and the camera
     // rolls only part of the way with it, so the bank is easy to see
-    const wantUp = P.up.clone().lerp(UP, P.arcade ? 0.6 : 0.2).normalize();
+    const wantUp = P.up.clone().lerp(UP, P.easy ? 0.8 : P.arcade ? 0.6 : 0.2).normalize();
     if (!placeCamera.up) placeCamera.up = wantUp.clone(); placeCamera.up.lerp(wantUp, Math.min(1, dt * 3)).normalize();
     const want = P.pos.clone().addScaledVector(P.f, -len * 1.75).addScaledVector(placeCamera.up, len * 0.42);
-    if (!placeCamera.c) placeCamera.c = want.clone(); placeCamera.c.lerp(want, Math.min(1, dt * (P.arcade ? 4.5 : 8))); camera.position.copy(placeCamera.c);
+    if (!placeCamera.c) placeCamera.c = want.clone(); placeCamera.c.lerp(want, Math.min(1, dt * (P.easy ? 5 : P.arcade ? 4.5 : 8))); camera.position.copy(placeCamera.c);
     camera.up.copy(placeCamera.up); camera.lookAt(P.pos.clone().addScaledVector(P.f, len * 3).addScaledVector(placeCamera.up, len * 0.15));
     fov = 62 + clamp((P.spdKt - 350) / 30, -4, 10);
   }
@@ -344,7 +378,7 @@ function frame(now) {
   if (scene && W) {
     W.follow(camera.position); updateLights(W, camera, simT, '05L'); updateWeather(W, camera, dt);
     renderer.render(scene, camera);
-    if ((mode === 'fly' || mode === 'pause') && P) { const dpr = hud.width / innerWidth; hg.setTransform(dpr, 0, 0, dpr, 0, 0); drawHUD(hg, innerWidth, innerHeight, { cam: camera, P, C, wpn, msgs, big, T, out: P.out, time: simT, view: killCam ? 'kill' : camMode, allowed: allowed(), brake: inp.brake, objective: objective(), goalPos: M.goal === 'base' ? new THREE.Vector3(0, 0, 0) : null }); }
+    if ((mode === 'fly' || mode === 'pause') && P) { const dpr = hud.width / innerWidth; hg.setTransform(dpr, 0, 0, dpr, 0, 0); drawHUD(hg, innerWidth, innerHeight, { cam: camera, P, C, wpn, msgs, big, T, out: P.out, time: simT, view: killCam ? 'kill' : camMode, allowed: allowed(), brake: inp.brake, easy: isEasy(), mouse: isEasy() && mouse.on ? mouse : null, objective: objective(), goalPos: M.goal === 'base' ? new THREE.Vector3(0, 0, 0) : null }); }
     else hg.clearRect(0, 0, hud.width, hud.height);
   }
   requestAnimationFrame(frame);

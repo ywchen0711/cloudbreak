@@ -51,6 +51,8 @@ function step(C, dt, inputs) {
         J.gunT += 1 / W.gun.rate; J.ammo--; if (J.player) C.shots.gun++;
         const s = W.gun.spread * (J.player ? 1 : 1.5 + (1 - J.skill) * 3);
         const dir = v2.copy(J.f).add(v3.set((C.rnd() - 0.5) * s, (C.rnd() - 0.5) * s, (C.rnd() - 0.5) * s)).normalize();
+        // easy mode: the bullets bend onto a target that is almost under the cross
+        if (J.aimAssist && J.target && J.target.alive && J.pos.distanceTo(J.target.pos) < 1600) { const lp = leadPoint(J, J.target, new THREE.Vector3()); if (offBore(J, lp) < 7 * D2R) dir.subVectors(lp, J.pos).normalize().add(v3.set((C.rnd() - 0.5) * s, (C.rnd() - 0.5) * s, (C.rnd() - 0.5) * s)).normalize(); }
         const muzzle = J.pos.clone().addScaledVector(J.f, J.T.len * 0.3).addScaledVector(J.right, J.T.shape === 'f16' ? 0.6 : 0);
         C.bullets.push({ p: muzzle, v: dir.clone().multiplyScalar(W.gun.speed).add(J.vel), life: W.gun.life, from: J, tracer: (J.ammo % 3) === 0 });
       }
@@ -96,6 +98,7 @@ function lockStep(C, J, dt, I) {
   const kind = J.ai ? J.brain.wpn : I.wpn; J.lockKind = kind;
   if (J.target && !J.target.alive) { J.target = null; J.lockOn = 0; J.locked = false; }
   if (J.player && !J.target) { const s = sortedTargets(C, J); J.target = s[0] || null; }
+  if (J.autoTarget) { J.retarget = (J.retarget || 0) - dt; if (J.retarget <= 0) { J.retarget = 0.5; const best = sortedTargets(C, J)[0]; if (best && best !== J.target && (!J.target || offBore(J, best.pos) + 0.15 < offBore(J, J.target.pos))) { J.target = best; J.lockOn = 0; J.locked = false; } } }
   if (!J.target || (kind !== 'ir' && kind !== 'rad')) { J.lockOn = 0; J.locked = false; return; }
   const w = W[kind], d = J.pos.distanceTo(J.target.pos), ang = offBore(J, J.target.pos) / D2R;
   const inCone = ang < w.cone && d < w.range && d > w.min * 0.5;

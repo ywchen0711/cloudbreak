@@ -91,12 +91,13 @@ export function drawHUD(g, Wd, Hd, o) {
   const wpn = o.wpn;
   if (P.alive && tgt && tgt.alive) {
     const tp = proj(tgt.pos), d = tgt.pos.distanceTo(P.pos);
-    if (wpn === 'gun') {
+    if (wpn === 'gun' || o.easy) {
       if (d < 2200) { const lp = proj(leadPoint(P, tgt, new THREE.Vector3())); if (lp[3]) { col(d < 1100 ? GREEN : 'rgba(134,255,168,.55)'); const r = 16 * k; g.beginPath(); g.arc(lp[0], lp[1], r, 0, 7); g.stroke(); g.beginPath(); g.arc(lp[0], lp[1], 2.2 * k, 0, 7); g.fill();
         // range arc: how much of the ring is left = distance (full = 1100 m)
         g.lineWidth = 3 * k; g.beginPath(); g.arc(lp[0], lp[1], r + 4 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(d / 1100, 0, 1)); g.stroke(); g.lineWidth = 1.6 * k;
         if (d < 1100 && o.bs && Math.hypot(o.bs[0] - lp[0], o.bs[1] - lp[1]) < r * 1.4) { g.textAlign = 'center'; g.font = `bold ${Math.round(16 * k)}px ui-monospace, Menlo, Consolas, monospace`; g.fillText(o.T({ zh: '開火！', en: 'SHOOT' }), lp[0], lp[1] + r + 18 * k); g.font = `${Math.round(13 * k)}px ui-monospace, Menlo, Consolas, monospace`; } } }
-    } else if (P[wpn] > 0) {
+    }
+    if (wpn !== 'gun' && P[wpn] > 0) {
       const W = WEAPONS[wpn], bs = o.bs;
       // the seeker's field: a big circle round the nose (its cone)
       const coneR = Math.tan(W.cone * D2R) / Math.tan((cam.fov * D2R) / 2) * Hd / 2;
@@ -131,6 +132,9 @@ export function drawHUD(g, Wd, Hd, o) {
     for (const m of C.missiles) dot(m.p, m.target === P ? '#fff' : 'rgba(255,255,255,.5)', 1.6);
     if (o.goalPos) dot(o.goalPos, AMBER, 3, 1);
     g.textAlign = 'center'; col(GREEN); g.fillText(`${range / 1000 | 0} km`, x0, y0 - R - 9 * k); }
+  // ---- the mouse pointer (easy controls): where the jet is steering
+  if (o.mouse && P.alive) { col('rgba(255,255,255,.85)'); g.lineWidth = 2 * k; const mx = o.mouse.x, my = o.mouse.y; g.beginPath(); g.arc(mx, my, 10 * k, 0, 7); g.stroke(); g.beginPath(); g.moveTo(mx - 16 * k, my); g.lineTo(mx - 6 * k, my); g.moveTo(mx + 6 * k, my); g.lineTo(mx + 16 * k, my); g.moveTo(mx, my - 16 * k); g.lineTo(mx, my - 6 * k); g.moveTo(mx, my + 6 * k); g.lineTo(mx, my + 16 * k); g.stroke();
+    if (o.bs) { g.setLineDash([4 * k, 6 * k]); col('rgba(255,255,255,.35)'); g.beginPath(); g.moveTo(o.bs[0], o.bs[1]); g.lineTo(mx, my); g.stroke(); g.setLineDash([]); } g.lineWidth = 1.6 * k; }
   // ---- warnings
   let warnY = cy - S * 0.2; const warnLine = (txt, c) => { col(c); g.textAlign = 'center'; g.font = `bold ${Math.round(22 * k)}px ui-monospace, Menlo, Consolas, monospace`; g.fillText(txt, cx, warnY); warnY -= 28 * k; g.font = `${Math.round(13 * k)}px ui-monospace, Menlo, Consolas, monospace`; };
   const blink = Math.sin(o.time * 12) > -0.2;
